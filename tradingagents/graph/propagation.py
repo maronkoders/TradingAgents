@@ -16,14 +16,30 @@ class Propagator:
         self.max_recur_limit = max_recur_limit
 
     def create_initial_state(
-        self, company_name: str, trade_date: str, past_context: str = ""
+        self, 
+        company_name: str, 
+        trade_date: str, 
+        past_context: str = "",
+        broker_provider: str = "",
+        chart_symbol: str = "",
     ) -> Dict[str, Any]:
-        """Create the initial state for the agent graph."""
+        """Create the initial state for the agent graph.
+        
+        Args:
+            company_name: The company/symbol to analyze (traditional stocks)
+            trade_date: Trading date
+            past_context: Memory context from previous runs
+            broker_provider: Selected broker for live analysis (e.g., 'deriv')
+            chart_symbol: Specific chart/symbol on broker (e.g., 'R_100')
+        """
         return {
             "messages": [("human", company_name)],
             "company_of_interest": company_name,
             "trade_date": str(trade_date),
             "past_context": past_context,
+            "broker_provider": broker_provider,
+            "chart_symbol": chart_symbol,
+            "broker_connected": False,
             "investment_debate_state": InvestDebateState(
                 {
                     "bull_history": "",
@@ -52,6 +68,7 @@ class Propagator:
             "fundamentals_report": "",
             "sentiment_report": "",
             "news_report": "",
+            "broker_price_action_report": "",
         }
 
     def get_graph_args(self, callbacks: Optional[List] = None) -> Dict[str, Any]:

@@ -261,12 +261,24 @@ class TradingAgentsGraph:
         if updates:
             self.memory_log.batch_update_with_outcomes(updates)
 
-    def propagate(self, company_name, trade_date):
+    def propagate(
+        self, 
+        company_name, 
+        trade_date, 
+        broker_provider: str = "",
+        chart_symbol: str = "",
+    ):
         """Run the trading agents graph for a company on a specific date.
 
         When ``checkpoint_enabled`` is set in config, the graph is recompiled
         with a per-ticker SqliteSaver so a crashed run can resume from the last
         successful node on a subsequent invocation with the same ticker+date.
+        
+        Args:
+            company_name: The company/symbol to analyze
+            trade_date: Trading date (YYYY-MM-DD)
+            broker_provider: Selected broker for live analysis (e.g., 'deriv')
+            chart_symbol: Specific chart/symbol on broker (e.g., 'R_100')
         """
         self.ticker = company_name
 
@@ -292,19 +304,23 @@ class TradingAgentsGraph:
                 logger.info("Starting fresh for %s on %s", company_name, trade_date)
 
         try:
-            return self._run_graph(company_name, trade_date)
+            return self._run_graph(company_name, trade_date, broker_provider, chart_symbol)
         finally:
             if self._checkpointer_ctx is not None:
                 self._checkpointer_ctx.__exit__(None, None, None)
                 self._checkpointer_ctx = None
                 self.graph = self.workflow.compile()
 
-    def _run_graph(self, company_name, trade_date):
+    def _run_graph(self, company_name, trade_date, broker_provider="", chart_symbol=""):
         """Execute the graph and write the resulting state to disk and memory log."""
         # Initialize state — inject memory log context for PM.
         past_context = self.memory_log.get_past_context(company_name)
         init_agent_state = self.propagator.create_initial_state(
-            company_name, trade_date, past_context=past_context
+            company_name, 
+            trade_date, 
+            past_context=past_context,
+            broker_provider=broker_provider,
+            chart_symbol=chart_symbol,
         )
         args = self.propagator.get_graph_args()
 
@@ -351,10 +367,14 @@ class TradingAgentsGraph:
         self.log_states_dict[str(trade_date)] = {
             "company_of_interest": final_state["company_of_interest"],
             "trade_date": final_state["trade_date"],
+            "broker_provider": final_state.get("broker_provider", ""),
+            "chart_symbol": final_state.get("chart_symbol", ""),
+            "broker_connected": final_state.get("broker_connected", False),
             "market_report": final_state["market_report"],
             "sentiment_report": final_state["sentiment_report"],
             "news_report": final_state["news_report"],
             "fundamentals_report": final_state["fundamentals_report"],
+            "broker_price_action_report": final_state.get("broker_price_action_report", ""),
             "investment_debate_state": {
                 "bull_history": final_state["investment_debate_state"]["bull_history"],
                 "bear_history": final_state["investment_debate_state"]["bear_history"],

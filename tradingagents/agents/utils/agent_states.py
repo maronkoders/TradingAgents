@@ -46,6 +46,11 @@ class RiskDebateState(TypedDict):
 class AgentState(MessagesState):
     company_of_interest: Annotated[str, "Company that we are interested in trading"]
     trade_date: Annotated[str, "What date we are trading at"]
+    
+    # Broker configuration for live market analysis
+    broker_provider: Annotated[str, "Selected broker provider (deriv, weltrade, justmarkets)"]
+    chart_symbol: Annotated[str, "Chart/symbol to analyze on the broker"]
+    broker_connected: Annotated[bool, "Whether broker connection is active"]
 
     sender: Annotated[str, "Agent that sent this message"]
 
@@ -56,6 +61,9 @@ class AgentState(MessagesState):
         str, "Report from the News Researcher of current world affairs"
     ]
     fundamentals_report: Annotated[str, "Report from the Fundamentals Researcher"]
+    
+    # broker analysis step
+    broker_price_action_report: Annotated[str, "Report from Broker Price Action Analyst"]
 
     # researcher team discussion step
     investment_debate_state: Annotated[

@@ -33,10 +33,14 @@ class GraphSetup:
 
         Args:
             selected_analysts (list): List of analyst types to include. Options are:
-                - "market": Market analyst
+                - "market": Market analyst (traditional technical indicators)
                 - "social": Social media analyst
                 - "news": News analyst
                 - "fundamentals": Fundamentals analyst
+                - "broker": Broker price action analyst (live tick data from selected broker)
+                  Requires: config["broker"]["enabled"] = True
+                            config["broker_provider"] (e.g., "deriv")
+                            state["chart_symbol"] (e.g., "R_100")
         """
         if len(selected_analysts) == 0:
             raise ValueError("Trading Agents Graph Setup Error: no analysts selected!")
@@ -74,6 +78,14 @@ class GraphSetup:
             delete_nodes["fundamentals"] = create_msg_delete()
             tool_nodes["fundamentals"] = self.tool_nodes["fundamentals"]
 
+        if "broker" in selected_analysts:
+            analyst_nodes["broker"] = create_broker_price_action_analyst(
+                self.quick_thinking_llm
+            )
+            delete_nodes["broker"] = create_msg_delete()
+            # Broker analyst doesn't use tool nodes - it connects directly via WebSocket
+            tool_nodes["broker"] = None
+
         # Create researcher and manager nodes
         bull_researcher_node = create_bull_researcher(self.quick_thinking_llm)
         bear_researcher_node = create_bear_researcher(self.quick_thinking_llm)
@@ -95,7 +107,9 @@ class GraphSetup:
             workflow.add_node(
                 f"Msg Clear {analyst_type.capitalize()}", delete_nodes[analyst_type]
             )
-            workflow.add_node(f"tools_{analyst_type}", tool_nodes[analyst_type])
+            # Broker analyst doesn't need a tool node
+            if tool_nodes[analyst_type] is not None:
+                workflow.add_node(f"tools_{analyst_type}", tool_nodes[analyst_type])
 
         # Add other nodes
         workflow.add_node("Bull Researcher", bull_researcher_node)
@@ -122,9 +136,10 @@ class GraphSetup:
             workflow.add_conditional_edges(
                 current_analyst,
                 getattr(self.conditional_logic, f"should_continue_{analyst_type}"),
-                [current_tools, current_clear],
+                [current_tools, current_clear] if tool_nodes[analyst_type] else [current_clear],
             )
-            workflow.add_edge(current_tools, current_analyst)
+            if tool_nodes[analyst_type]:
+                workflow.add_edge(current_tools, current_analyst)
 
             # Connect to next analyst or to Bull Researcher if this is the last analyst
             if i < len(selected_analysts) - 1:

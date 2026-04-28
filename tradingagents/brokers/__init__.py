@@ -18,6 +18,7 @@ from tradingagents.brokers.base import (
     Candle,
 )
 from tradingagents.brokers.deriv import DerivBroker
+from tradingagents.brokers.factory import BrokerFactory, get_broker_from_config
 
 __all__ = [
     "BaseBroker",
@@ -30,4 +31,6 @@ __all__ = [
     "Tick",
     "Candle",
     "DerivBroker",
+    "BrokerFactory",
+    "get_broker_from_config",
 ]

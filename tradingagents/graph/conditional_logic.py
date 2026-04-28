@@ -43,6 +43,16 @@ class ConditionalLogic:
             return "tools_fundamentals"
         return "Msg Clear Fundamentals"
 
+    def should_continue_broker(self, state: AgentState):
+        """Determine if broker price action analysis should continue.
+        
+        Broker analyst doesn't use tool calls - it connects directly to
+        the broker's WebSocket for real-time tick data.
+        """
+        # Broker analyst completes immediately after collecting tick data
+        # No tool calls to check - it handles everything internally
+        return "Msg Clear Broker"
+
     def should_continue_debate(self, state: AgentState) -> str:
         """Determine if debate should continue."""
 
