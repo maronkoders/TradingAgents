@@ -47,4 +47,27 @@ DEFAULT_CONFIG = {
     "tool_vendors": {
         # Example: "get_stock_data": "alpha_vantage",  # Override category default
     },
+    # Broker configuration for live trading execution
+    # Set enabled=True to enable automatic trade execution
+    "broker": {
+        "enabled": False,              # Enable/disable broker integration
+        "provider": "deriv",           # Options: deriv, weltrade, justmarkets
+        "demo_mode": True,             # Use demo/paper trading account
+        "auto_execute": False,         # Auto-execute approved signals
+        "risk_per_trade": 0.02,        # Max risk per trade (2% of equity)
+        "max_position_size": 0.1,      # Max position size (10% of portfolio)
+        "credentials": {
+            # Deriv: Get API token from app.deriv.com/account/api-token
+            "deriv_api_token": os.getenv("DERIV_API_TOKEN", ""),
+            "deriv_app_id": os.getenv("DERIV_APP_ID", "1089"),
+            # Weltrade: MT5 account credentials
+            "weltrade_account": os.getenv("WELTRADE_ACCOUNT", ""),
+            "weltrade_password": os.getenv("WELTRADE_PASSWORD", ""),
+            "weltrade_server": os.getenv("WELTRADE_SERVER", ""),
+            # JustMarkets: MT4/MT5 account credentials
+            "justmarkets_account": os.getenv("JUSTMARKETS_ACCOUNT", ""),
+            "justmarkets_password": os.getenv("JUSTMARKETS_PASSWORD", ""),
+            "justmarkets_server": os.getenv("JUSTMARKETS_SERVER", ""),
+        },
+    },
 }
